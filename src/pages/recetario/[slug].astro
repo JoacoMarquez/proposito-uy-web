@@ -3,7 +3,8 @@ export const prerender = false;
 import Layout from "../../layouts/Layout.astro";
 import TituloSeccion from "../../components/TituloSeccion.astro";
 import Galeria from "../../components/Galeria.astro";
-import { getReceta, getProducto, getContenido, nombreCompleto } from "../../db/queries";
+import Aliados from "../../components/Aliados.astro";
+import { getReceta, getProducto, getContenido } from "../../db/queries";
 
 const { slug } = Astro.params;
 const receta = slug ? await getReceta(slug) : undefined;
@@ -43,15 +44,9 @@ const fichas = [
     <p class="mt-6 text-marca-900/80">{receta.descripcion}</p>
 
     {aliados.length > 0 && (
-      <p class="mt-4 text-sm text-marca-700">
-        Producto aliado:
-        {aliados.map((a, i) => (
-          <>
-            {i > 0 && " + "}
-            <a href={`/producto/${a.slug}`} class="font-medium underline">{nombreCompleto(a)}</a>
-          </>
-        ))}
-      </p>
+      <div class="mt-6 max-w-md">
+        <Aliados productos={aliados} />
+      </div>
     )}
 
     {fichas.length > 0 && (
