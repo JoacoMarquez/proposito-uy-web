@@ -34,6 +34,22 @@ export async function getProducto(slug: string): Promise<ProductoFull | undefine
   return { ...p, presentaciones: pres };
 }
 
+// Productos aliados de `p`, en ambos sentidos: el que tiene cargado + los que
+// lo tienen a él como aliado (así la relación se ve desde los dos productos).
+export async function getAliados(p: ProductoFull): Promise<ProductoFull[]> {
+  const inversos = await db
+    .select({ slug: productos.slug })
+    .from(productos)
+    .where(eq(productos.productoAliadoSlug, p.slug))
+    .orderBy(asc(productos.orden), asc(productos.id));
+  const slugs = new Set<string>();
+  if (p.productoAliadoSlug) slugs.add(p.productoAliadoSlug);
+  for (const x of inversos) slugs.add(x.slug);
+  slugs.delete(p.slug);
+  const lista = await Promise.all([...slugs].map((s) => getProducto(s)));
+  return lista.filter((x): x is ProductoFull => Boolean(x));
+}
+
 export async function getProductosPorCategoria(cat: string): Promise<ProductoFull[]> {
   // En la tienda pública se ordenan por `ordenCategoria` (reordenable desde el
   // panel), independiente del orden global usado en "Los más pedidos".

@@ -6,6 +6,7 @@ import TituloSeccion from "../../components/TituloSeccion.astro";
 import Galeria from "../../components/Galeria.astro";
 import {
   getProducto,
+  getAliados,
   getCategoria,
   getDestacados,
   getProductosSeccion,
@@ -18,6 +19,7 @@ import {
 } from "../../db/queries";
 import FavoritoBoton from "../../components/FavoritoBoton.astro";
 import SelectorTalle from "../../components/SelectorTalle.astro";
+import Aliados from "../../components/Aliados.astro";
 import { esSlugMix, SABORES_MIX, RECARGO_CAJU, cantidadTamano } from "../../lib/barrasMix";
 import { separarTalle, tallesDe } from "../../lib/talles";
 import { site, whatsappLink } from "../../data/site";
@@ -30,7 +32,7 @@ if (!producto) return Astro.redirect("/tienda");
 
 const nombre = nombreCompleto(producto);
 const cat = await getCategoria(producto.categoriaSlug);
-const aliado = producto.productoAliadoSlug ? await getProducto(producto.productoAliadoSlug) : undefined;
+const aliados = await getAliados(producto);
 // Cultivo: tarjetas por tipo y "También puede interesarte" (otros de Cultivo).
 const esCultivo = cat?.seccion === "cultivo";
 const tipo = esCultivo ? cat?.tipo ?? null : null;
@@ -298,13 +300,10 @@ const recargoCaju = Math.max(0, parseInt(String(tienda?.recargoCajuMix ?? ""), 1
           />
         </div>
 
-        {aliado && (
-          <p class="mt-6 text-sm text-marca-700">
-            Producto aliado:
-            <a href={`/producto/${aliado.slug}`} class="font-medium underline">
-              {nombreCompleto(aliado)}
-            </a>
-          </p>
+        {aliados.length > 0 && (
+          <div class="mt-8">
+            <Aliados productos={aliados} />
+          </div>
         )}
       </div>
     </div>

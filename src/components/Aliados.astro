@@ -1,0 +1,33 @@
+---
+// Productos aliados: filas finas con miniatura, nombre, precio y link al producto.
+// Se usa en la ficha de producto y en las recetas.
+import type { ProductoFull } from "../db/queries";
+import { precioDesde, formatoPrecio } from "../db/queries";
+
+interface Props {
+  productos: ProductoFull[];
+}
+
+const { productos } = Astro.props;
+const etiqueta = productos.length > 1 ? "Productos aliados" : "Producto aliado";
+const precio = (a: ProductoFull) =>
+  !a.disponible ? "Agotado" : `${a.presentaciones.length > 1 ? "desde " : ""}${formatoPrecio(precioDesde(a))}`;
+---
+
+<div>
+  <h2 class="text-xs font-semibold uppercase tracking-wide text-marca-500">{etiqueta}</h2>
+  <div class="mt-1 divide-y divide-marca-100">
+    {productos.map((a) => (
+      <a href={`/producto/${a.slug}`} class="group flex items-center gap-3 py-2">
+        <span class="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-marca-100">
+          {a.imagen && <img src={a.imagen} alt="" width="80" height="80" loading="lazy" decoding="async" class="h-full w-full object-cover" />}
+        </span>
+        <span class="min-w-0 flex-1 truncate text-sm font-medium text-marca-900 group-hover:underline">
+          {a.nombre}<span class="font-normal text-marca-600">{` · ${a.variante}`}</span>
+        </span>
+        <span class="shrink-0 text-sm text-marca-600">{precio(a)}</span>
+        <span class="shrink-0 text-marca-500" aria-hidden="true">→</span>
+      </a>
+    ))}
+  </div>
+</div>
