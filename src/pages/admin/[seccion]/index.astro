@@ -3,6 +3,7 @@ export const prerender = false;
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { getProductosSeccion, getCategorias, precioDesde, formatoPrecio } from "../../../db/queries";
 import { seccionAdmin } from "../../../lib/admin-seccion";
+import { estaDisponible } from "../../../lib/cultivo";
 
 const sec = seccionAdmin(Astro.params.seccion);
 if (!sec) return Astro.redirect("/admin");
@@ -57,7 +58,7 @@ const nombreCat = (slug: string) => cats.find((c) => c.slug === slug)?.nombre ??
             <td class="p-3 text-marca-900/70">{nombreCat(p.categoriaSlug)}</td>
             <td class="p-3">{p.presentaciones.length ? formatoPrecio(precioDesde(p)) : "—"}</td>
             <td class="p-3">
-              {p.disponible
+              {estaDisponible(p)
                 ? <span class="text-marca-600">Disponible</span>
                 : <span class="text-red-600">Agotado</span>}
             </td>

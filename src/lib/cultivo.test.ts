@@ -5,6 +5,12 @@ import {
   limpiarEspecificaciones,
   recomendados,
   rutaSeccion,
+  estaDisponible,
+  estacionDe,
+  limpiarTemporadas,
+  totalesPorPresentacion,
+  movimientoStock,
+  recomendadosCultivo,
 } from "./cultivo";
 
 describe("especificaciones por tipo", () => {
@@ -79,5 +85,85 @@ describe("recomendados", () => {
     const r = slugs(recomendados(p("tierra", "insumos"), [...todos, ...todos]));
     expect(new Set(r).size).toBe(r.length);
     expect(r).not.toContain("tierra");
+  });
+});
+
+describe("cosecha", () => {
+  it("tiene las seis tarjetas de la consigna", () => {
+    expect(ESPECIFICACIONES.cosecha.map((c) => c.label)).toEqual([
+      "Variedad",
+      "Presentación",
+      "Origen",
+      "Cosecha",
+      "Conservación",
+      "Uso",
+    ]);
+  });
+
+  it("disponible = flag del panel y stock en alguna presentación", () => {
+    const p = (disponible: boolean, stocks: (number | null)[]) => ({
+      disponible,
+      presentaciones: stocks.map((stock) => ({ stock })),
+    });
+    expect(estaDisponible(p(true, [0, 2]))).toBe(true);
+    expect(estaDisponible(p(true, [0, 0]))).toBe(false);
+    expect(estaDisponible(p(false, [5]))).toBe(false);
+    expect(estaDisponible(p(true, [null]))).toBe(true); // sin control de stock
+  });
+
+  it("estación según la fecha de Uruguay (cortes fijos)", () => {
+    const uy = (iso: string) => estacionDe(new Date(`${iso}T12:00:00-03:00`)).nombre;
+    expect(uy("2026-09-21")).toBe("Invierno");
+    expect(uy("2026-09-22")).toBe("Primavera");
+    expect(uy("2026-12-20")).toBe("Primavera");
+    expect(uy("2026-12-21")).toBe("Verano");
+    expect(uy("2027-03-19")).toBe("Verano");
+    expect(uy("2027-03-20")).toBe("Otoño");
+    expect(uy("2027-06-20")).toBe("Otoño");
+    expect(uy("2027-06-21")).toBe("Invierno");
+    // El corte es a medianoche de Uruguay (UTC−3), no de UTC.
+    expect(estacionDe(new Date("2026-12-21T02:30:00Z")).nombre).toBe("Primavera"); // 20/12 23:30 UY
+    expect(estacionDe(new Date("2026-12-21T03:30:00Z")).nombre).toBe("Verano"); // 21/12 00:30 UY
+    expect(estacionDe(new Date("2026-12-21T03:30:00Z")).emoji).toBe("🌞");
+  });
+
+  it("temporadas: solo las válidas, en orden fijo", () => {
+    expect(limpiarTemporadas(["otono-invierno", "x", "primavera-verano"])).toEqual(["primavera-verano", "otono-invierno"]);
+  });
+
+  it("suma ítems repetidos por presentación", () => {
+    const t = totalesPorPresentacion([
+      { productoSlug: "tomate", presentacion: "250 g", cantidad: 2 },
+      { productoSlug: "tomate", presentacion: "250 g", cantidad: 1 },
+      { productoSlug: "tomate", presentacion: "500 g", cantidad: 1 },
+    ]);
+    expect([...t.values()].map((x) => x.cantidad)).toEqual([3, 1]);
+  });
+
+  it("stock al cambiar el estado del pedido", () => {
+    expect(movimientoStock("pendiente", "cancelado")).toBe(1);
+    expect(movimientoStock("cancelado", "confirmado")).toBe(-1);
+    expect(movimientoStock("pendiente", "entregado")).toBe(0);
+    expect(movimientoStock("cancelado", "cancelado")).toBe(0);
+  });
+
+  it("recomendaciones: Cosecha primero en Cosecha; excluida en Plantines/Insumos", () => {
+    const prod = (slug: string, categoriaSlug: string, disponible = true) => ({ slug, categoriaSlug, disponible });
+    const cos = new Set(["cosecha"]);
+    const lista = [
+      prod("p1", "plantines"),
+      prod("c1", "cosecha"),
+      prod("i1", "insumos"),
+      prod("c2", "cosecha", false),
+      prod("c3", "cosecha"),
+    ];
+    expect(recomendadosCultivo({ slug: "c1", categoriaSlug: "cosecha" }, true, lista, cos).map((p) => p.slug)).toEqual([
+      "c3",
+      "p1",
+      "i1",
+    ]);
+    expect(
+      recomendadosCultivo({ slug: "p1", categoriaSlug: "plantines" }, false, lista, cos).some((p) => p.categoriaSlug === "cosecha"),
+    ).toBe(false);
   });
 });

@@ -7,9 +7,9 @@
 // Lógica pura (sin DB) para poder testearla y usarla en cliente y servidor.
 
 export type Seccion = "tienda" | "cultivo";
-export type TipoCultivo = "plantines" | "insumos";
+export type TipoCultivo = "plantines" | "insumos" | "cosecha";
 
-export const TIPOS_CULTIVO: TipoCultivo[] = ["plantines", "insumos"];
+export const TIPOS_CULTIVO: TipoCultivo[] = ["plantines", "insumos", "cosecha"];
 
 export interface CampoEspecificacion {
   key: string;
@@ -35,7 +35,87 @@ export const ESPECIFICACIONES: Record<TipoCultivo, CampoEspecificacion[]> = {
     { key: "recomendaciones", label: "Recomendaciones" },
     { key: "informacionAdicional", label: "Información adicional" },
   ],
+  cosecha: [
+    { key: "variedad", label: "Variedad" },
+    { key: "presentacion", label: "Presentación" },
+    { key: "origen", label: "Origen" },
+    { key: "cosecha", label: "Cosecha", ayuda: "Ej.: Lote del 4 de diciembre" },
+    { key: "conservacion", label: "Conservación" },
+    { key: "uso", label: "Uso" },
+  ],
 };
+
+// ── Cosecha: stock, temporadas y estación ──
+
+// Un producto se puede vender si está marcado disponible en el panel y tiene
+// stock en alguna presentación. `stock` null = sin control (todo lo que no es
+// Cosecha), así que para el resto del catálogo equivale al flag `disponible`.
+export function hayStock(pres: { stock: number | null }[]): boolean {
+  return pres.some((p) => p.stock == null || p.stock > 0);
+}
+
+export function estaDisponible(p: { disponible: boolean; presentaciones: { stock: number | null }[] }): boolean {
+  return p.disponible && hayStock(p.presentaciones);
+}
+
+// Debajo de este número la ficha muestra "Quedan N".
+export const STOCK_BAJO = 3;
+
+export const TEMPORADAS = [
+  { key: "primavera-verano", label: "Primavera–verano" },
+  { key: "otono-invierno", label: "Otoño–invierno" },
+] as const;
+export type Temporada = (typeof TEMPORADAS)[number]["key"];
+
+export function limpiarTemporadas(entrada: unknown[]): Temporada[] {
+  const elegidas = entrada.map(String);
+  return TEMPORADAS.map((t) => t.key).filter((k) => elegidas.includes(k));
+}
+
+// Cartel de estación (informativo). Cortes fijos de la consigna, con la fecha
+// local de Uruguay (el server corre en UTC).
+export interface Estacion {
+  nombre: string;
+  emoji: string;
+}
+
+export function estacionDe(fecha: Date = new Date()): Estacion {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Montevideo",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(fecha);
+  const mes = Number(partes.find((x) => x.type === "month")?.value);
+  const dia = Number(partes.find((x) => x.type === "day")?.value);
+  const md = mes * 100 + dia;
+  if (md >= 922 && md <= 1220) return { nombre: "Primavera", emoji: "🌸" };
+  if (md >= 1221 || md <= 319) return { nombre: "Verano", emoji: "🌞" };
+  if (md <= 620) return { nombre: "Otoño", emoji: "🍂" };
+  return { nombre: "Invierno", emoji: "🌬️" };
+}
+
+// Cantidades pedidas por presentación (suma ítems repetidos del carrito).
+export function totalesPorPresentacion(
+  items: { productoSlug: string; presentacion: string; cantidad: number }[],
+): Map<string, { productoSlug: string; presentacion: string; cantidad: number }> {
+  const out = new Map<string, { productoSlug: string; presentacion: string; cantidad: number }>();
+  for (const it of items) {
+    const k = `${it.productoSlug}\u0000${it.presentacion}`;
+    const ex = out.get(k);
+    if (ex) ex.cantidad += it.cantidad;
+    else out.set(k, { productoSlug: it.productoSlug, presentacion: it.presentacion, cantidad: it.cantidad });
+  }
+  return out;
+}
+
+// Al cambiar el estado de un pedido: +1 = reponer stock, -1 = volver a
+// descontarlo, 0 = nada. El stock está "tomado" mientras el pedido no esté cancelado.
+export function movimientoStock(antes: string, despues: string): -1 | 0 | 1 {
+  if (antes === despues) return 0;
+  if (despues === "cancelado") return 1;
+  if (antes === "cancelado") return -1;
+  return 0;
+}
 
 // Presentaciones con las que arranca un producto nuevo, por tipo.
 export const PRESENTACIONES_INICIALES: Partial<Record<TipoCultivo, string[]>> = {
@@ -128,4 +208,23 @@ export function recomendados<T extends { slug: string; categoriaSlug: string; di
   sumar(disponibles, cantidad); // faltantes: cualquier otro disponible
   sumar(otros, cantidad); // último recurso: agotados
   return out;
+}
+
+// "También puede interesarte" según el tipo del producto actual (consigna de
+// Cosecha): en una ficha de Cosecha se muestran otras Cosechas disponibles,
+// completando con Plantines/Insumos disponibles; en Plantines/Insumos se
+// excluye Cosecha y aplica el cruce de `recomendados`.
+export function recomendadosCultivo<T extends { slug: string; categoriaSlug: string; disponible: boolean }>(
+  actual: { slug: string; categoriaSlug: string },
+  esCosecha: boolean,
+  candidatos: T[],
+  slugsCosecha: Set<string>,
+  cantidad = 3,
+): T[] {
+  if (!esCosecha) return recomendados(actual, candidatos.filter((p) => !slugsCosecha.has(p.categoriaSlug)), cantidad);
+  const otros = candidatos.filter((p) => p.slug !== actual.slug && p.disponible);
+  return [
+    ...otros.filter((p) => slugsCosecha.has(p.categoriaSlug)),
+    ...otros.filter((p) => !slugsCosecha.has(p.categoriaSlug)),
+  ].slice(0, cantidad);
 }

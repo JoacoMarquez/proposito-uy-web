@@ -3,6 +3,7 @@
 // Se usa en la ficha de producto y en las recetas.
 import type { ProductoFull } from "../db/queries";
 import { precioDesde, formatoPrecio } from "../db/queries";
+import { estaDisponible } from "../lib/cultivo";
 
 interface Props {
   productos: ProductoFull[];
@@ -11,7 +12,7 @@ interface Props {
 const { productos } = Astro.props;
 const etiqueta = productos.length > 1 ? "Productos aliados" : "Producto aliado";
 const precio = (a: ProductoFull) =>
-  !a.disponible ? "Agotado" : `${a.presentaciones.length > 1 ? "desde " : ""}${formatoPrecio(precioDesde(a))}`;
+  !estaDisponible(a) ? "Agotado" : `${a.presentaciones.length > 1 ? "desde " : ""}${formatoPrecio(precioDesde(a))}`;
 ---
 
 <div>

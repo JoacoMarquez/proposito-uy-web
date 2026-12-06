@@ -16,6 +16,7 @@ import {
   formatoPrecio,
   esRetornable,
   precioRetornable,
+  getSlugsCosecha,
 } from "../../db/queries";
 import FavoritoBoton from "../../components/FavoritoBoton.astro";
 import SelectorTalle from "../../components/SelectorTalle.astro";
@@ -23,7 +24,14 @@ import Aliados from "../../components/Aliados.astro";
 import { esSlugMix, SABORES_MIX, RECARGO_CAJU, cantidadTamano } from "../../lib/barrasMix";
 import { separarTalle, tallesDe } from "../../lib/talles";
 import { site, whatsappLink } from "../../data/site";
-import { tarjetasEspecificacion, recomendados, rutaSeccion, nombreSeccion } from "../../lib/cultivo";
+import {
+  tarjetasEspecificacion,
+  recomendadosCultivo,
+  rutaSeccion,
+  nombreSeccion,
+  estaDisponible,
+  STOCK_BAJO,
+} from "../../lib/cultivo";
 import { ASESORAMIENTO_DISTINTIVO, textoAsesoramiento } from "../../lib/asesoramiento";
 
 const { slug } = Astro.params;
@@ -36,10 +44,17 @@ const aliados = await getAliados(producto);
 // Cultivo: tarjetas por tipo y "También puede interesarte" (otros de Cultivo).
 const esCultivo = cat?.seccion === "cultivo";
 const tipo = esCultivo ? cat?.tipo ?? null : null;
-const disponible = producto.disponible;
+// Cosecha: además del flag del panel, hace falta stock en alguna presentación.
+const esCosecha = tipo === "cosecha";
+const disponible = estaDisponible(producto);
 const seccionHref = rutaSeccion(cat?.seccion);
 const destacados = esCultivo
-  ? recomendados(producto, await getProductosSeccion("cultivo"))
+  ? recomendadosCultivo(
+      producto,
+      esCosecha,
+      (await getProductosSeccion("cultivo")).map((p) => ({ ...p, disponible: estaDisponible(p) })),
+      await getSlugsCosecha(),
+    )
   : (await getDestacados()).filter((p) => p.slug !== producto.slug).slice(0, 3);
 
 const detalles = esCultivo ? tarjetasEspecificacion(tipo, producto.especificaciones) : [
@@ -54,7 +69,11 @@ const detalles = esCultivo ? tarjetasEspecificacion(tipo, producto.especificacio
 
 // Link de consulta por WhatsApp para productos agotados (reusado en la rama mix y la normal).
 const consultaWaHref = whatsappLink(`Hola! Quiero consultar por ${nombre}`);
-const primera = producto.presentaciones[0];
+// Presentación inicial: la primera con stock (las agotadas quedan deshabilitadas).
+const conStock = (pr: { stock: number | null }) => pr.stock == null || pr.stock > 0;
+const primera = producto.presentaciones.find(conStock) ?? producto.presentaciones[0];
+const quedanTexto = (n: number | null) =>
+  n != null && n > 0 && n <= STOCK_BAJO ? (n === 1 ? "Queda 1 unidad" : `Quedan ${n} unidades`) : "";
 const esMix = esSlugMix(producto.slug);
 // Talles de barra (S/L): el selector aparece solo si hay presentaciones de ambos.
 const talles = tallesDe(producto.presentaciones);
@@ -129,7 +148,9 @@ const recargoCaju = Math.max(0, parseInt(String(tienda?.recargoCajuMix ?? ""), 1
 
         {!disponible && (
           <p class="mt-4 rounded-xl bg-marca-900/5 p-3 text-sm font-medium text-marca-900">
-            Producto temporalmente agotado. Consultanos por WhatsApp.
+            {esCosecha
+              ? "Sin stock por ahora. La disponibilidad cambia con cada cosecha."
+              : "Producto temporalmente agotado. Consultanos por WhatsApp."}
           </p>
         )}
 
@@ -223,8 +244,16 @@ const recargoCaju = Math.max(0, parseInt(String(tienda?.recargoCajuMix ?? ""), 1
                 data-nombre={nombre}
               >
                 {producto.presentaciones.map((pr) => (
-                  <option value={pr.label} data-precio={pr.precio} data-frascos={pr.frascosGratis ?? ""} data-talle={talleDe(pr.label)}>
-                    {etiquetaOpcion(pr.label)} — {formatoPrecio(pr.precio)}
+                  <option
+                    value={pr.label}
+                    data-precio={pr.precio}
+                    data-frascos={pr.frascosGratis ?? ""}
+                    data-talle={talleDe(pr.label)}
+                    data-stock={pr.stock ?? ""}
+                    disabled={disponible && !conStock(pr)}
+                    selected={pr === primera}
+                  >
+                    {etiquetaOpcion(pr.label)} — {formatoPrecio(pr.precio)}{!conStock(pr) && " · sin stock"}
                   </option>
                 ))}
               </select>
@@ -233,6 +262,11 @@ const recargoCaju = Math.max(0, parseInt(String(tienda?.recargoCajuMix ?? ""), 1
             <p id="precio" class="mt-4 text-2xl font-bold text-marca-900">
               {formatoPrecio(primera.precio)}
             </p>
+            {disponible && (
+              <p id="quedan" data-umbral={STOCK_BAJO} class="mt-1 text-sm font-medium text-marca-600" hidden={!quedanTexto(primera.stock)}>
+                {quedanTexto(primera.stock)}
+              </p>
+            )}
 
             {retornable && (
               <div
@@ -264,6 +298,7 @@ const recargoCaju = Math.max(0, parseInt(String(tienda?.recargoCajuMix ?? ""), 1
                   id="cantidad"
                   type="number"
                   min="1"
+                  max={primera.stock ?? undefined}
                   value="1"
                   class="w-20 rounded-xl border border-marca-300 px-3 py-3 text-center"
                 />
@@ -331,7 +366,7 @@ const recargoCaju = Math.max(0, parseInt(String(tienda?.recargoCajuMix ?? ""), 1
 </Layout>
 
 <script>
-  import { agregar, formatoPrecio } from "../../scripts/cart";
+  import { agregar, getCarrito, formatoPrecio } from "../../scripts/cart";
 
   function setup() {
   const select = document.getElementById("presentacion") as HTMLSelectElement | null;
@@ -341,19 +376,43 @@ const recargoCaju = Math.max(0, parseInt(String(tienda?.recargoCajuMix ?? ""), 1
   const cantidadEl = document.getElementById("cantidad") as HTMLInputElement | null;
   const retInfo = document.getElementById("retornable-info");
 
+  const quedanEl = document.getElementById("quedan");
+
   function presentacionActual() {
     const opt = select!.selectedOptions[0];
     return {
       label: opt.value,
       precio: Number(opt.dataset.precio),
       frascos: Number(opt.dataset.frascos) || 0,
+      // Cosecha: unidades disponibles; null = sin control de stock.
+      stock: opt.dataset.stock === "" || opt.dataset.stock == null ? null : Number(opt.dataset.stock),
     };
+  }
+
+  // Unidades que todavía se pueden sumar al carrito (stock − lo que ya está en el carrito).
+  function restantes(label: string, stock: number | null): number {
+    if (stock == null) return Infinity;
+    const enCarrito = getCarrito()
+      .filter((i) => i.slug === agregarBtn?.dataset.slug && i.presentacion === label)
+      .reduce((n, i) => n + i.cantidad, 0);
+    return Math.max(0, stock - enCarrito);
   }
 
   function actualizar() {
     if (!select) return;
-    const { precio, frascos } = presentacionActual();
+    const { precio, frascos, stock } = presentacionActual();
     if (precioEl) precioEl.textContent = formatoPrecio(precio);
+
+    // Stock (Cosecha): tope de cantidad y aviso "Quedan N" con poco stock.
+    if (cantidadEl) {
+      if (stock == null) cantidadEl.removeAttribute("max");
+      else cantidadEl.max = String(stock);
+    }
+    if (quedanEl) {
+      const bajo = stock != null && stock > 0 && stock <= Number(quedanEl.dataset.umbral);
+      quedanEl.hidden = !bajo;
+      quedanEl.textContent = bajo ? (stock === 1 ? "Queda 1 unidad" : `Quedan ${stock} unidades`) : "";
+    }
 
     // Bloque de retornabilidad: se muestra solo si la presentación elegida
     // participa; el precio equivalente se recalcula por presentación.
@@ -375,8 +434,19 @@ const recargoCaju = Math.max(0, parseInt(String(tienda?.recargoCajuMix ?? ""), 1
 
   agregarBtn?.addEventListener("click", () => {
     if (!select) return;
-    const { label, precio } = presentacionActual();
-    const cantidad = Math.max(1, Number(cantidadEl?.value || 1));
+    const { label, precio, stock } = presentacionActual();
+    let cantidad = Math.max(1, Number(cantidadEl?.value || 1));
+    const tope = restantes(label, stock);
+    if (tope === 0) {
+      const original = agregarBtn.textContent;
+      agregarBtn.textContent = "Ya tenés todo el stock en el carrito";
+      setTimeout(() => (agregarBtn.textContent = original), 1800);
+      return;
+    }
+    if (cantidad > tope) {
+      cantidad = tope;
+      if (cantidadEl) cantidadEl.value = String(tope);
+    }
     agregar({
       slug: agregarBtn.dataset.slug!,
       nombre: agregarBtn.dataset.nombre!,

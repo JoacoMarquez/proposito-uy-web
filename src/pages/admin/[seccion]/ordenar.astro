@@ -9,6 +9,7 @@ import {
   formatoPrecio,
 } from "../../../db/queries";
 import { seccionAdmin } from "../../../lib/admin-seccion";
+import { estaDisponible } from "../../../lib/cultivo";
 
 const sec = seccionAdmin(Astro.params.seccion);
 if (!sec) return Astro.redirect("/admin");
@@ -74,7 +75,7 @@ const grupos = cats.map((c) => ({
                         <div>
                           <span class="font-medium text-marca-900">{p.nombre}</span>
                           <span class="text-marca-500"> | {p.variante}</span>
-                          {!p.disponible && <span class="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-600">agotado</span>}
+                          {!estaDisponible(p) && <span class="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-600">agotado</span>}
                         </div>
                       </div>
                     </td>

@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
-import { getProducto, getContenido, crearPedido, type ItemPedido } from "../../db/queries";
+import { getProducto, getContenido, crearPedido, reservarStock, moverStock, type ItemPedido } from "../../db/queries";
+import { estaDisponible } from "../../lib/cultivo";
 import { enviarMailsPedido } from "../../lib/mail";
 import { validarAgenda, parseLicencia } from "../../lib/agenda";
 import { esSlugMix, RECARGO_CAJU, mixValido, precioMix, etiquetaMix, type MixDetalle } from "../../lib/barrasMix";
@@ -44,7 +45,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   let subtotal = 0;
   for (const it of items) {
     const prod = await getProducto(String(it?.slug ?? ""));
-    if (!prod || !prod.disponible) continue;
+    if (!prod || !estaDisponible(prod)) continue;
     const cantidad = Math.max(1, Math.floor(Number(it?.cantidad) || 0));
 
     // Caja personalizada de Barras Mix: el precio se recalcula desde la regla,
@@ -83,24 +84,43 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const costoEnvio = calcularEnvio(subtotal, modalidad);
   const total = subtotal + costoEnvio;
 
-  const numero = await crearPedido(
-    {
-      nombre: String(nombre),
-      celular: String(celular),
-      email: String(email),
-      direccion: modalidad === "entrega" ? String(direccion) : null,
-      notas: notas ? String(notas) : null,
-      modalidad: String(modalidad),
-      agenda: agendaOk.agenda,
-      fechaAgenda: agendaOk.fechaAgenda,
-      metodoPago: String(metodoPago),
-      subtotal,
-      costoEnvio,
-      total,
-      clienteId: locals.cliente?.id ?? null,
-    },
-    validados,
-  );
+  // Cosecha: descuenta el stock antes de crear el pedido. Si algo no alcanza
+  // (otro cliente compró antes o el carrito quedó viejo), se rechaza entero.
+  const reserva = await reservarStock(validados);
+  if (!reserva.ok) {
+    const item = validados.find((v) => v.productoSlug === reserva.productoSlug && v.presentacion === reserva.presentacion);
+    const nombreItem = `${item?.nombre ?? reserva.productoSlug} (${reserva.presentacion})`;
+    const detalle =
+      reserva.quedan === 0
+        ? `${nombreItem} se agotó.`
+        : `De ${nombreItem} ${reserva.quedan === 1 ? "queda 1 unidad" : `quedan ${reserva.quedan} unidades`}.`;
+    return json({ error: `${detalle} Ajustá la cantidad en el carrito para continuar.` }, 409);
+  }
+
+  let numero: string;
+  try {
+    numero = await crearPedido(
+      {
+        nombre: String(nombre),
+        celular: String(celular),
+        email: String(email),
+        direccion: modalidad === "entrega" ? String(direccion) : null,
+        notas: notas ? String(notas) : null,
+        modalidad: String(modalidad),
+        agenda: agendaOk.agenda,
+        fechaAgenda: agendaOk.fechaAgenda,
+        metodoPago: String(metodoPago),
+        subtotal,
+        costoEnvio,
+        total,
+        clienteId: locals.cliente?.id ?? null,
+      },
+      validados,
+    );
+  } catch (e) {
+    await moverStock(validados, 1); // el pedido no se creó: se devuelve el stock
+    throw e;
+  }
 
   // Mails de confirmación (best-effort: no bloquean ni rompen el pedido).
   await enviarMailsPedido({

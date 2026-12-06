@@ -38,6 +38,7 @@ async function seed() {
   const CULTIVO = [
     { slug: "plantines", nombre: "Plantines", descripcion: "Plantas ornamentales, aromáticas y frutales." },
     { slug: "insumos", nombre: "Insumos", descripcion: "Productos prácticos para cultivar y cuidar tus plantas." },
+    { slug: "cosecha", nombre: "Cosecha", descripcion: "Verduras de nuestra huerta, según la estación y la disponibilidad." },
   ];
   for (let i = 0; i < CULTIVO.length; i++) {
     await db.insert(categorias).values({ ...CULTIVO[i], seccion: "cultivo", tipo: CULTIVO[i].slug, orden: i });
