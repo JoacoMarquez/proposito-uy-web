@@ -1,13 +1,15 @@
 ---
 export const prerender = false;
 // Portada de Cultivo: logo + presentación, y debajo Plantines e Insumos lado a
-// lado con Catálogo ocupando todo el ancho (consigna de Pedro, 25/11).
+// lado con Catálogo ocupando todo el ancho (consigna de Pedro, 25/11). Si queda
+// una categoría impar (Cosecha), ocupa todo el ancho; con cosecha disponible
+// lleva el distintivo "Disponible".
 // Textos e imágenes en Contenido › Cultivo y en cada categoría.
 import Layout from "../../layouts/Layout.astro";
 import CategoriaCard from "../../components/CategoriaCard.astro";
-import { getCategorias, getContenido } from "../../db/queries";
+import { getCategorias, getContenido, cosechaDisponible } from "../../db/queries";
 
-const [lista, c] = await Promise.all([getCategorias("cultivo"), getContenido("cultivo")]);
+const [lista, c, conCosecha] = await Promise.all([getCategorias("cultivo"), getContenido("cultivo"), cosechaDisponible()]);
 const fondo = c.catalogoFondo || c.catalogoFondoMovil;
 ---
 
@@ -20,8 +22,10 @@ const fondo = c.catalogoFondo || c.catalogoFondoMovil;
     </div>
 
     <div class="mt-10 grid grid-cols-2 gap-3 sm:gap-5">
-      {lista.map((cat) => (
+      {lista.map((cat, i) => (
         <CategoriaCard
+          class={lista.length % 2 === 1 && i === lista.length - 1 ? "col-span-2 sm:aspect-[3/1]" : undefined}
+          distintivo={cat.slug === conCosecha ? "Disponible" : null}
           slug={cat.slug}
           nombre={cat.nombre}
           descripcion={cat.descripcion}

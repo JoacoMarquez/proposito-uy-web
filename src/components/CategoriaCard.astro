@@ -9,8 +9,10 @@ interface Props {
   imagenMovil?: string | null; // versión para celular (si falta, se usa `imagen`)
   base?: string; // ruta de la sección: "/tienda" (default) o "/cultivo"
   apaisada?: boolean; // formato horizontal (portada de Cultivo)
+  distintivo?: string | null; // rótulo arriba a la izquierda (ej.: "Disponible" en Cosecha)
+  class?: string;
 }
-const { slug, nombre, descripcion, imagen, imagenMovil, base = "/tienda", apaisada = false } = Astro.props;
+const { slug, nombre, descripcion, imagen, imagenMovil, base = "/tienda", apaisada = false, distintivo, class: clase } = Astro.props;
 const principal = imagen || imagenMovil;
 ---
 
@@ -19,6 +21,7 @@ const principal = imagen || imagenMovil;
   class:list={[
     "group relative block aspect-[4/3] overflow-hidden rounded-2xl bg-marca-200",
     apaisada ? "sm:aspect-[16/9]" : "sm:aspect-square",
+    clase,
   ]}
 >
   {principal && (
@@ -34,6 +37,12 @@ const principal = imagen || imagenMovil;
     </picture>
   )}
   <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
+  {distintivo && (
+    <span class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-crema px-3 py-1 text-xs font-semibold text-marca-700 shadow-sm sm:text-sm">
+      <span class="h-2 w-2 animate-pulse rounded-full bg-green-600" aria-hidden="true"></span>
+      {distintivo}
+    </span>
+  )}
   <div class="absolute inset-x-0 bottom-0 p-3 sm:p-5">
     <h3 class="text-base font-semibold text-white sm:text-lg">{nombre}</h3>
     <p class="mt-1 text-xs text-white/85 sm:text-sm">{descripcion}</p>

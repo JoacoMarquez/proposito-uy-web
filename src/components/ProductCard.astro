@@ -2,6 +2,7 @@
 import type { ProductoFull } from "../db/queries";
 import { nombreCompleto, precioDesde, formatoPrecio, esRetornable } from "../db/queries";
 import FavoritoBoton from "./FavoritoBoton.astro";
+import { estaDisponible } from "../lib/cultivo";
 import { ASESORAMIENTO_DISTINTIVO } from "../lib/asesoramiento";
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
 const { producto } = Astro.props;
 const nombre = nombreCompleto(producto);
 const desde = producto.presentaciones.length > 1;
-const agotado = !producto.disponible;
+const agotado = !estaDisponible(producto);
 const precio = precioDesde(producto);
 const retornable = esRetornable(producto);
 ---

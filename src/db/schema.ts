@@ -68,6 +68,9 @@ export const productos = pgTable("productos", {
   // etiquetas dependen del tipo de la categoría; en Insumos también se guardan
   // los títulos propios del producto como `titulo_<clave>` (src/lib/cultivo.ts).
   especificaciones: jsonb("especificaciones").$type<Record<string, string>>().notNull().default({}),
+  // Cosecha: temporadas en las que aparece la ficha ("primavera-verano" |
+  // "otono-invierno"); una o ambas. Ver TEMPORADAS en src/lib/cultivo.ts.
+  temporadas: jsonb("temporadas").$type<string[]>().notNull().default([]),
   creadoEn: timestamp("creado_en").notNull().defaultNow(),
 });
 
@@ -81,6 +84,9 @@ export const presentaciones = pgTable("presentaciones", {
   // Retornabilidad: cantidad de frascos a devolver para recibir 1 unidad gratis.
   // null = esta presentación no participa del sistema de retornables.
   frascosGratis: integer("frascos_gratis"),
+  // Unidades en stock (solo Cosecha). null = sin control de stock (resto del
+  // catálogo). Se descuenta al crear un pedido y se repone si se cancela.
+  stock: integer("stock"),
   orden: integer("orden").notNull().default(0),
 });
 

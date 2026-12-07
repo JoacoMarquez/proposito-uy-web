@@ -3,9 +3,9 @@
 import { db } from "./index";
 import { productos, presentaciones, categorias, recetas, preguntas, pedidos, pedidoItems, suscriptores, imagenes, paginas } from "./schema";
 import { esquemaDePagina } from "./paginas-esquema";
-import { asc, desc, eq, max } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, max, sql } from "drizzle-orm";
 import type { Producto, Presentacion, Categoria, Receta, Pregunta } from "./schema";
-import type { Seccion } from "../lib/cultivo";
+import { totalesPorPresentacion, movimientoStock, estaDisponible, type Seccion } from "../lib/cultivo";
 
 export type { Categoria, Receta, Pregunta } from "./schema";
 export type ProductoFull = Producto & { presentaciones: Presentacion[] };
@@ -74,6 +74,19 @@ export async function getProductosSeccion(seccion: Seccion): Promise<ProductoFul
   const [prods, cats] = await Promise.all([getProductos(), getCategorias(seccion)]);
   const slugs = new Set(cats.map((c) => c.slug));
   return prods.filter((p) => slugs.has(p.categoriaSlug));
+}
+
+// Slugs de las categorías de Cosecha (tipo "cosecha"; hoy una sola).
+export async function getSlugsCosecha(): Promise<Set<string>> {
+  const filas = await db.select({ slug: categorias.slug }).from(categorias).where(eq(categorias.tipo, "cosecha"));
+  return new Set(filas.map((f) => f.slug));
+}
+
+// Aviso del inicio / distintivo en Cultivo: ¿hay algo de Cosecha para vender?
+// Devuelve el slug de la categoría con cosecha disponible, o null.
+export async function cosechaDisponible(): Promise<string | null> {
+  const [slugs, prods] = await Promise.all([getSlugsCosecha(), getProductos()]);
+  return prods.find((p) => slugs.has(p.categoriaSlug) && estaDisponible(p))?.categoriaSlug ?? null;
 }
 
 // "Los más pedidos": solo productos de la Tienda (Cultivo usa "También puede interesarte").
@@ -211,6 +224,8 @@ export interface ProductoInput {
   imagen2: string | null;
   // Cultivo: valores de las tarjetas informativas (ver src/lib/cultivo.ts).
   especificaciones?: Record<string, string>;
+  // Cosecha: temporadas de la ficha.
+  temporadas?: string[];
 }
 
 export async function getProductoById(id: number): Promise<ProductoFull | undefined> {
@@ -227,7 +242,7 @@ export async function getProductoById(id: number): Promise<ProductoFull | undefi
 export async function upsertProducto(
   id: number | null,
   data: ProductoInput,
-  pres: { label: string; precio: number; frascosGratis: number | null }[],
+  pres: { label: string; precio: number; frascosGratis: number | null; stock?: number | null }[],
 ): Promise<number> {
   let prodId = id;
   if (id) {
@@ -252,6 +267,7 @@ export async function upsertProducto(
         label: p.label,
         precio: p.precio,
         frascosGratis: p.frascosGratis,
+        stock: p.stock ?? null,
         orden: i,
       })),
     );
@@ -381,7 +397,12 @@ export const ESTADOS_PEDIDO = ["pendiente", "confirmado", "entregado", "cancelad
 export const ESTADOS_PAGO = ["pendiente", "pagado"] as const;
 
 export async function actualizarEstadoPedido(id: number, estado: string) {
+  const pedido = await getPedidoById(id);
+  if (!pedido) return;
   await db.update(pedidos).set({ estado }).where(eq(pedidos.id, id));
+  // Cosecha: cancelar repone el stock; des-cancelar lo vuelve a descontar.
+  const mov = movimientoStock(pedido.estado, estado);
+  if (mov !== 0) await moverStock(pedido.items, mov);
 }
 
 export async function actualizarEstadoPago(id: number, estadoPago: string) {
@@ -391,7 +412,79 @@ export async function actualizarEstadoPago(id: number, estadoPago: string) {
 // Elimina un pedido (para borrar pruebas, duplicados o cargas por error).
 // Los pedido_items se borran en cascada (FK onDelete: "cascade"). (PROP-110)
 export async function eliminarPedido(id: number): Promise<void> {
+  // Si el pedido todavía tenía el stock tomado (pendiente/confirmado), se
+  // repone. Uno entregado ya salió; uno cancelado ya lo devolvió.
+  const pedido = await getPedidoById(id);
+  if (pedido && (pedido.estado === "pendiente" || pedido.estado === "confirmado")) {
+    await moverStock(pedido.items, 1);
+  }
   await db.delete(pedidos).where(eq(pedidos.id, id));
+}
+
+// ── Stock (Cosecha) ──
+// Solo afecta presentaciones con control de stock (stock no null); el resto
+// del catálogo pasa de largo. Los ítems se identifican por slug + label.
+
+type ItemStock = { productoSlug: string; presentacion: string; cantidad: number };
+
+async function idsPresentaciones(items: ItemStock[]) {
+  const slugs = [...new Set(items.map((i) => i.productoSlug))];
+  if (slugs.length === 0) return [];
+  return db
+    .select({ id: presentaciones.id, slug: productos.slug, label: presentaciones.label, stock: presentaciones.stock })
+    .from(presentaciones)
+    .innerJoin(productos, eq(presentaciones.productoId, productos.id))
+    .where(and(inArray(productos.slug, slugs), isNotNull(presentaciones.stock)));
+}
+
+// Descuenta el stock de un pedido. Si alguna presentación no alcanza, no
+// descuenta nada y devuelve cuál falló (con lo que queda) para avisar al cliente.
+export async function reservarStock(
+  items: ItemStock[],
+): Promise<{ ok: true } | { ok: false; productoSlug: string; presentacion: string; quedan: number }> {
+  const filas = await idsPresentaciones(items);
+  const hechos: { id: number; cantidad: number }[] = [];
+  for (const t of totalesPorPresentacion(items).values()) {
+    const f = filas.find((x) => x.slug === t.productoSlug && x.label === t.presentacion);
+    if (!f) continue; // sin control de stock
+    // Descuento condicional: atómico frente a otro pedido simultáneo.
+    const [r] = await db
+      .update(presentaciones)
+      .set({ stock: sql`${presentaciones.stock} - ${t.cantidad}` })
+      .where(and(eq(presentaciones.id, f.id), gte(presentaciones.stock, t.cantidad)))
+      .returning({ id: presentaciones.id });
+    if (!r) {
+      await devolver(hechos);
+      const [actual] = await db.select({ stock: presentaciones.stock }).from(presentaciones).where(eq(presentaciones.id, f.id));
+      return { ok: false, productoSlug: t.productoSlug, presentacion: t.presentacion, quedan: Math.max(0, actual?.stock ?? 0) };
+    }
+    hechos.push({ id: f.id, cantidad: t.cantidad });
+  }
+  return { ok: true };
+}
+
+async function devolver(hechos: { id: number; cantidad: number }[]) {
+  await Promise.all(
+    hechos.map((h) =>
+      db.update(presentaciones).set({ stock: sql`${presentaciones.stock} + ${h.cantidad}` }).where(eq(presentaciones.id, h.id)),
+    ),
+  );
+}
+
+// Repone (signo 1) o vuelve a descontar (signo -1, sin bajar de 0) el stock
+// de los ítems de un pedido. Lo usan el cambio de estado y la eliminación.
+export async function moverStock(items: ItemStock[], signo: 1 | -1): Promise<void> {
+  const filas = await idsPresentaciones(items);
+  await Promise.all(
+    [...totalesPorPresentacion(items).values()].map((t) => {
+      const f = filas.find((x) => x.slug === t.productoSlug && x.label === t.presentacion);
+      if (!f) return Promise.resolve();
+      return db
+        .update(presentaciones)
+        .set({ stock: sql`GREATEST(${presentaciones.stock} + ${signo * t.cantidad}, 0)` })
+        .where(eq(presentaciones.id, f.id));
+    }),
+  );
 }
 
 // ── Contenido editable de páginas (CMS liviano) ──

@@ -26,6 +26,8 @@ import {
   titulosEditables,
   claveTitulo,
   esTipoCultivo,
+  TEMPORADAS,
+  limpiarTemporadas,
 } from "../../../lib/cultivo";
 
 const sec = seccionAdmin(Astro.params.seccion);
@@ -54,13 +56,24 @@ if (Astro.request.method === "POST") {
   const labels = form.getAll("pres_label").map((x) => String(x).trim());
   const precios = form.getAll("pres_precio").map((x) => String(x).trim());
   const frascos = form.getAll("pres_frascos").map((x) => String(x).trim());
+  const stocks = form.getAll("pres_stock").map((x) => String(x).trim());
+
+  // La categoría tiene que ser de esta sección (no se puede mover un producto
+  // de Tienda a Cultivo desde acá ni al revés).
+  const cat = s("categoriaSlug") ? await getCategoria(s("categoriaSlug")) : undefined;
+  const catValida = cat && cat.seccion === sec.seccion;
+  // Cosecha: stock por presentación (vacío = 0). En el resto, sin control (null).
+  const esCosecha = esCultivo && cat?.tipo === "cosecha";
+
   const pres = labels
     .map((label, i) => {
       const n = parseInt(frascos[i] ?? "", 10);
+      const st = parseInt(stocks[i] ?? "", 10);
       return {
         label,
         precio: Number(precios[i]),
         frascosGratis: !esCultivo && Number.isFinite(n) && n > 0 ? n : null,
+        stock: esCosecha ? (Number.isFinite(st) && st > 0 ? st : 0) : null,
       };
     })
     .filter((p) => p.label !== "" && Number.isFinite(p.precio) && p.precio > 0);
@@ -69,11 +82,6 @@ if (Astro.request.method === "POST") {
   // se conserva la actual (campo oculto `imagen`).
   const subida = await procesarImagenSubida(form);
   const subida2 = await procesarImagenSubida(form, "imagen2File");
-
-  // La categoría tiene que ser de esta sección (no se puede mover un producto
-  // de Tienda a Cultivo desde acá ni al revés).
-  const cat = s("categoriaSlug") ? await getCategoria(s("categoriaSlug")) : undefined;
-  const catValida = cat && cat.seccion === sec.seccion;
 
   // Cultivo: las tarjetas vienen con prefijo por tipo (esp_<tipo>_<clave>) para
   // que no choquen entre tipos; se toman solo las del tipo de la categoría. En
@@ -114,6 +122,7 @@ if (Astro.request.method === "POST") {
     imagen: subida.url ?? sn("imagen"),
     imagen2: subida2.url ?? sn("imagen2"),
     ...(esCultivo ? { especificaciones: limpiarEspecificaciones(cat?.tipo, especificaciones) } : {}),
+    ...(esCultivo ? { temporadas: esCosecha ? limpiarTemporadas(form.getAll("temporadas")) : [] } : {}),
   };
 
   if (subida.error || subida2.error) {
@@ -162,7 +171,12 @@ const presIniciales =
   esNuevo && esCultivo && esTipoCultivo(tipoInicial)
     ? (PRESENTACIONES_INICIALES[tipoInicial] ?? []).map((label) => ({ label, precio: 0 }))
     : (p?.presentaciones ?? []);
-const filasPres = [...presIniciales, { label: "", precio: 0 }, { label: "", precio: 0 }];
+const filasPres: { label: string; precio: number; frascosGratis?: number | null; stock?: number | null }[] = [
+  ...presIniciales,
+  { label: "", precio: 0 },
+  { label: "", precio: 0 },
+];
+const temporadasProducto = p?.temporadas ?? [];
 const esp = p?.especificaciones ?? {};
 
 const campoBase = "mt-1 w-full rounded-xl border border-marca-300 px-3 py-2 text-sm";
@@ -233,6 +247,12 @@ const tituloLista = esCultivo ? "Cultivo" : "productos";
       {esCultivo ? (
         <p class="text-xs text-marca-500">
           Label y precio en pesos. Ej: 2 L, 25 litros, Atado, 1 kg, Unidad. Dejá vacío para omitir.
+          <span data-grupo-tipo="cosecha" hidden={tipoInicial !== "cosecha"}>
+            <br />
+            Cosecha: cargá en “Stock” cuántas unidades tenés de cada presentación (ej.: 1 kg de tomate cherry en
+            bandejas de 250 g = 4). Se descuentan con cada pedido; en 0 la presentación se agota y, sin stock en
+            ninguna, el producto sale de Disponible.
+          </span>
         </p>
       ) : (
         <p class="text-xs text-marca-500">
@@ -248,8 +268,21 @@ const tituloLista = esCultivo ? "Cultivo" : "productos";
           <div class="flex gap-2">
             <input name="pres_label" value={pr.label} placeholder="Label" class="flex-1 rounded-xl border border-marca-300 px-3 py-2 text-sm" />
             <input name="pres_precio" value={pr.precio || ""} type="number" placeholder="Precio" class="w-32 rounded-xl border border-marca-300 px-3 py-2 text-sm" />
+            {esCultivo && (
+              <input
+                name="pres_stock"
+                value={pr.stock ?? ""}
+                type="number"
+                min="0"
+                placeholder="Stock"
+                title="Unidades disponibles de esta presentación"
+                data-grupo-tipo="cosecha"
+                hidden={tipoInicial !== "cosecha"}
+                class="w-24 rounded-xl border border-marca-300 px-3 py-2 text-sm"
+              />
+            )}
             {!esCultivo && (
-              <input name="pres_frascos" value={("frascosGratis" in pr && pr.frascosGratis) || ""} type="number" min="1" placeholder="Frascos p/ gratis" class="w-32 rounded-xl border border-marca-300 px-3 py-2 text-sm" title="Frascos a devolver para 1 gratis (retornables)" />
+              <input name="pres_frascos" value={pr.frascosGratis || ""} type="number" min="1" placeholder="Frascos p/ gratis" class="w-32 rounded-xl border border-marca-300 px-3 py-2 text-sm" title="Frascos a devolver para 1 gratis (retornables)" />
             )}
           </div>
         ))}
@@ -297,6 +330,22 @@ const tituloLista = esCultivo ? "Cultivo" : "productos";
             </div>
           </div>
         ))}
+
+        <!-- Cosecha: temporadas en las que aparece la ficha -->
+        <div data-grupo-tipo="cosecha" hidden={tipoInicial !== "cosecha"}>
+          <p class="text-sm font-medium text-marca-700">Temporadas</p>
+          <p class="text-xs text-marca-500">
+            En qué grupo de “Nuestros cultivos por temporada” aparece la ficha. Podés marcar una o las dos.
+          </p>
+          <div class="mt-2 flex flex-wrap gap-6">
+            {TEMPORADAS.map((t) => (
+              <label class="flex items-center gap-2 text-sm text-marca-700">
+                <input type="checkbox" name="temporadas" value={t.key} checked={temporadasProducto.includes(t.key)} />
+                {t.label}
+              </label>
+            ))}
+          </div>
+        </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
