@@ -83,6 +83,17 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
         ],
       },
       {
+        titulo: "Aviso de cosecha",
+        campos: [
+          {
+            key: "avisoCosecha",
+            label: "Mostrar el aviso de cosecha en el inicio",
+            tipo: "checkbox",
+            ayuda: "Franja verde debajo de la portada. Aunque esté activado, solo aparece si hay algún producto de Cosecha disponible con stock.",
+          },
+        ],
+      },
+      {
         titulo: "Títulos de sección",
         campos: [
           { key: "tituloCategorias", label: "Título de Categorías", tipo: "text" },
@@ -127,6 +138,7 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
       presentacionFrase: "Elaboramos alimentos artesanales para acompañar tu rutina.",
       heroCtaTexto: "Ver catálogo",
       heroCtaLink: "/tienda",
+      avisoCosecha: "si",
       tituloCategorias: "Categorías",
       tituloAtajos: "Atajos",
       tituloDestacados: "Los más pedidos por ustedes",

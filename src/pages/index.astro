@@ -7,10 +7,10 @@ import TituloSeccion from "../components/TituloSeccion.astro";
 import { getDestacados, getCategorias, getContenido, cosechaDisponible } from "../db/queries";
 
 const destacados = await getDestacados();
-// Aviso de cosecha: solo mientras haya algo de Cosecha con stock.
-const cosecha = await cosechaDisponible();
 const categoriasLista = await getCategorias();
 const c = await getContenido("inicio");
+// Aviso de cosecha: activado en Contenido › Inicio y solo mientras haya algo de Cosecha con stock.
+const cosecha = c.avisoCosecha === "si" ? await cosechaDisponible() : null;
 
 const atajos = [
   { href: c.atajo1Href, titulo: c.atajo1Titulo, imagen: c.atajo1Imagen },
