@@ -91,10 +91,10 @@ describe("recomendados", () => {
 describe("cosecha", () => {
   it("tiene las seis tarjetas de la consigna", () => {
     expect(ESPECIFICACIONES.cosecha.map((c) => c.label)).toEqual([
-      "Variedad",
+      "Especie",
       "Presentación",
       "Origen",
-      "Cosecha",
+      "Consumo",
       "Conservación",
       "Uso",
     ]);

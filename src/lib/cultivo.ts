@@ -36,10 +36,12 @@ export const ESPECIFICACIONES: Record<TipoCultivo, CampoEspecificacion[]> = {
     { key: "informacionAdicional", label: "Información adicional" },
   ],
   cosecha: [
-    { key: "variedad", label: "Variedad" },
+    // Las claves `variedad` y `cosecha` se conservan para no perder lo ya
+    // cargado en producción; solo cambian los títulos (consigna dic 2026).
+    { key: "variedad", label: "Especie", ayuda: "Nombre científico. Ej.: Beta vulgaris var. cicla" },
     { key: "presentacion", label: "Presentación" },
     { key: "origen", label: "Origen" },
-    { key: "cosecha", label: "Cosecha", ayuda: "Ej.: Lote del 4 de diciembre" },
+    { key: "cosecha", label: "Consumo", ayuda: "Plazo recomendado de consumo desde la entrega. Ej.: Dentro de los 5 días" },
     { key: "conservacion", label: "Conservación" },
     { key: "uso", label: "Uso" },
   ],
