@@ -22,8 +22,9 @@ const desc = descripcion ?? "Cuidamos lo que comés.";
 // URLs absolutas estables (independientes del host) para canonical y Open Graph.
 const baseUrl = `https://${site.dominio}`;
 const canonical = new URL(Astro.url.pathname, baseUrl).href;
-// Sin imagen propia, usamos la tarjeta institucional de marca (1200×630).
-const usaOgMarca = !imagen;
+// Sin imagen propia, usamos la tarjeta institucional de marca (1200×630). Las
+// tarjetas de `/marca/og-*.png` (ej.: la de Cultivo) tienen el mismo formato.
+const usaOgMarca = !imagen || imagen.startsWith("/marca/og-");
 const imagenOg = new URL(imagen ?? site.ogImagen, baseUrl).href;
 ---
 

@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 import Layout from "../../layouts/Layout.astro";
+import { site } from "../../data/site";
 import ProductCard from "../../components/ProductCard.astro";
 import { getCategoria, getProductosPorCategoria } from "../../db/queries";
 import { estaDisponible, estacionDe, TEMPORADAS } from "../../lib/cultivo";
@@ -24,7 +25,7 @@ const porTemporada = esCosecha
   : [];
 ---
 
-<Layout titulo={info.nombre} descripcion={info.descripcion}>
+<Layout titulo={info.nombre} descripcion={info.descripcion} imagen={site.ogImagenCultivo}>
   <section class="mx-auto max-w-6xl px-4 py-16">
     <nav class="text-sm text-marca-600">
       <a href="/cultivo" class="hover:underline">Cultivo</a> / <span>{info.nombre}</span>

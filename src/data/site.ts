@@ -24,6 +24,8 @@ export const site = {
   // El ?v= versiona la URL: al cambiar la imagen, subir el número fuerza a
   // WhatsApp/redes a re-descargar el preview (que cachean por URL).
   ogImagen: "/marca/og-proposito.png?v=2",
+  // Tarjeta para compartir las páginas de Cultivo (isotipo de Cultivo, 1200×630).
+  ogImagenCultivo: "/marca/og-cultivo.png",
   // URL de la política de cookies (página legal). El banner muestra el link
   // "Más información" apuntando aquí (PROP-67/PROP-68).
   cookiesPolicyUrl: "/legales/cookies",

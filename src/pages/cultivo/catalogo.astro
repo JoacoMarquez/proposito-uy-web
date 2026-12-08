@@ -2,6 +2,7 @@
 export const prerender = false;
 // Ruta estática: tiene prioridad sobre [categoria].astro, así que no colisiona.
 import Layout from "../../layouts/Layout.astro";
+import { site } from "../../data/site";
 import ProductCard from "../../components/ProductCard.astro";
 import TituloSeccion from "../../components/TituloSeccion.astro";
 import { getProductosSeccion, getCategorias } from "../../db/queries";
@@ -15,7 +16,7 @@ const grupos = cats
   .filter((g) => g.items.length > 0);
 ---
 
-<Layout titulo="Catálogo de Cultivo" descripcion="Todos los productos de Cultivo: plantines, insumos y guías.">
+<Layout titulo="Catálogo de Cultivo" descripcion="Todos los productos de Cultivo: plantines, insumos y guías." imagen={site.ogImagenCultivo}>
   <section class="mx-auto max-w-6xl px-4 py-16">
     <nav class="text-sm text-marca-600">
       <a href="/cultivo" class="hover:underline">Cultivo</a> / <span>Catálogo</span>

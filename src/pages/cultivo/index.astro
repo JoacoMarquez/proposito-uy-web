@@ -6,6 +6,7 @@ export const prerender = false;
 // disponible, su tarjeta lleva el distintivo "Disponible".
 // Textos e imágenes en Contenido › Cultivo y en cada categoría.
 import Layout from "../../layouts/Layout.astro";
+import { site } from "../../data/site";
 import CategoriaCard from "../../components/CategoriaCard.astro";
 import { getCategorias, getContenido, cosechaDisponible } from "../../db/queries";
 
@@ -13,7 +14,7 @@ const [lista, c, conCosecha] = await Promise.all([getCategorias("cultivo"), getC
 const fondo = c.catalogoFondo || c.catalogoFondoMovil;
 ---
 
-<Layout titulo="Cultivo" descripcion="Plantines e insumos para cultivar y cuidar la tierra.">
+<Layout titulo="Cultivo" descripcion={c.intro} imagen={site.ogImagenCultivo}>
   <section class="mx-auto max-w-6xl px-4 py-12 sm:py-16">
     <div class="text-center">
       <h1 class="sr-only">Cultivo</h1>
