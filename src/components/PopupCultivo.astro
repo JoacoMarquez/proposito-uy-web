@@ -1,0 +1,66 @@
+---
+// Pop-up temporal de novedad en las páginas de Cultivo. Se activa y edita en
+// Contenido › Cultivo › Pop-up de novedad. Cada visitante lo ve una vez: al
+// cerrarlo se recuerda en localStorage con una clave que depende del título y
+// el texto, así un anuncio nuevo vuelve a aparecer.
+import { getContenido } from "../db/queries";
+
+const c = await getContenido("cultivo");
+const activo = c.popupActivo === "si" && Boolean(c.popupTitulo || c.popupTexto);
+
+// Hash corto (djb2) del contenido para la clave de "ya lo vi".
+let h = 5381;
+for (const ch of `${c.popupTitulo}|${c.popupTexto}`) h = ((h << 5) + h + ch.codePointAt(0)!) | 0;
+const clave = `popup-cultivo-${(h >>> 0).toString(36)}`;
+---
+
+{activo && (
+  <dialog
+    id="popup-cultivo"
+    data-clave={clave}
+    aria-labelledby="popup-cultivo-titulo"
+    class="m-auto w-[min(28rem,calc(100%-2rem))] overflow-hidden rounded-2xl bg-crema p-0 text-marca-900 shadow-2xl backdrop:bg-black/50"
+  >
+    {c.popupImagen && <img src={c.popupImagen} alt="" class="aspect-[16/9] w-full object-cover" />}
+    <div class="p-6 text-center sm:p-8">
+      <h2 id="popup-cultivo-titulo" class="px-6 text-xl font-bold text-marca-700 sm:text-2xl">{c.popupTitulo}</h2>
+      {c.popupTexto && <p class="mt-3 text-marca-900/75">{c.popupTexto}</p>}
+      <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        {c.popupBotonTexto && c.popupBotonLink && (
+          <a
+            href={c.popupBotonLink}
+            data-cerrar
+            class="rounded-full bg-marca-600 px-6 py-2.5 font-medium text-white hover:bg-marca-700"
+          >
+            {c.popupBotonTexto}
+          </a>
+        )}
+        <button type="button" data-cerrar class="rounded-full border border-marca-300 px-6 py-2.5 font-medium text-marca-700 hover:bg-marca-100">
+          Cerrar
+        </button>
+      </div>
+    </div>
+    <button type="button" data-cerrar aria-label="Cerrar" class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-xl leading-none text-marca-700 shadow hover:bg-white">
+      ×
+    </button>
+  </dialog>
+)}
+
+<script>
+  function setupPopup() {
+    const dlg = document.getElementById("popup-cultivo") as HTMLDialogElement | null;
+    if (!dlg) return;
+    const clave = dlg.dataset.clave ?? "popup-cultivo";
+    if (localStorage.getItem(clave)) return;
+
+    const recordar = () => localStorage.setItem(clave, "1");
+    dlg.addEventListener("close", recordar);
+    dlg.querySelectorAll("[data-cerrar]").forEach((el) => el.addEventListener("click", () => dlg.close()));
+    // Clic fuera de la tarjeta (en el fondo oscuro) también cierra.
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+    dlg.showModal();
+  }
+  document.addEventListener("astro:page-load", setupPopup);
+</script>

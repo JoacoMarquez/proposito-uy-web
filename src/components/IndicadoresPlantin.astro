@@ -1,0 +1,44 @@
+---
+// Indicadores Riego y Sol de los plantines (ficha, debajo de "Agregar a
+// favoritos"): siempre cinco íconos, los del nivel pintados y el resto en contorno.
+import { NIVEL_MAX } from "../lib/cultivo";
+
+interface Props {
+  indicadores: { key: string; label: string; icono: "gota" | "sol"; nivel: number }[];
+}
+const { indicadores } = Astro.props;
+// Por indicador, cinco íconos: true = pintado (dentro del nivel), false = contorno.
+const filas = indicadores.map((ind) => ({ ...ind, iconos: Array.from({ length: NIVEL_MAX }, (_, i) => i < ind.nivel) }));
+---
+
+{filas.length > 0 && (
+  <dl class="mt-6 space-y-3">
+    {filas.map((ind) => (
+      <div class="flex items-center gap-6">
+        <dt class="w-16 font-semibold text-marca-900">{ind.label}</dt>
+        <dd class="flex items-center gap-3" aria-label={`${ind.label}: ${ind.nivel} de ${NIVEL_MAX}`}>
+          {ind.iconos.map((lleno) =>
+            ind.icono === "gota" ? (
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="h-5 w-5 text-[#5b8fb9]">
+                <path
+                  d="M12 3.5c-.3.4-6 7-6 11a6 6 0 0 0 12 0c0-4-5.7-10.6-6-11Z"
+                  fill={lleno ? "currentColor" : "none"}
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="h-5 w-5 text-[#e0a526]">
+                <circle cx="12" cy="12" r="4.2" fill={lleno ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.5" />
+                <g stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+                </g>
+              </svg>
+            ),
+          )}
+        </dd>
+      </div>
+    ))}
+  </dl>
+)}

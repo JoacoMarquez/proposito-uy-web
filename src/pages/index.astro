@@ -4,6 +4,7 @@ import Layout from "../layouts/Layout.astro";
 import ProductCard from "../components/ProductCard.astro";
 import CategoriaCard from "../components/CategoriaCard.astro";
 import TituloSeccion from "../components/TituloSeccion.astro";
+import CarruselPortada from "../components/CarruselPortada.astro";
 import { getDestacados, getCategorias, getContenido, cosechaDisponible } from "../db/queries";
 
 const destacados = await getDestacados();
@@ -11,6 +12,9 @@ const categoriasLista = await getCategorias();
 const c = await getContenido("inicio");
 // Aviso de cosecha: activado en Contenido › Inicio y solo mientras haya algo de Cosecha con stock.
 const cosecha = c.avisoCosecha === "si" ? await cosechaDisponible() : null;
+
+// Carrusel de portada: si hay fotos cargadas, reemplazan al logo.
+const fotosCarrusel = [c.carrusel1, c.carrusel2, c.carrusel3, c.carrusel4].filter(Boolean) as string[];
 
 const atajos = [
   { href: c.atajo1Href, titulo: c.atajo1Titulo, imagen: c.atajo1Imagen },
@@ -25,13 +29,17 @@ const atajos = [
   <section class="bg-marca-100 text-center">
     {/* En mobile hacemos zoom a la portada (recorta el margen) para que el logo
         ocupe más ancho; en desktop se muestra a escala normal. */}
-    <div class="overflow-hidden">
-      <img
-        src={c.heroImagen}
-        alt={c.heroAlt}
-        class="h-64 w-full scale-[1.6] object-cover sm:h-80 sm:scale-100 lg:h-96"
-      />
-    </div>
+    {fotosCarrusel.length > 0 ? (
+      <CarruselPortada fotos={fotosCarrusel} alt={c.heroAlt} />
+    ) : (
+      <div class="overflow-hidden">
+        <img
+          src={c.heroImagen}
+          alt={c.heroAlt}
+          class="h-64 w-full scale-[1.6] object-cover sm:h-80 sm:scale-100 lg:h-96"
+        />
+      </div>
+    )}
     <div class="bg-marca-700 px-4 pb-12 pt-10 sm:pb-16 sm:pt-12">
       <h1 class="mx-auto max-w-3xl text-xl font-bold leading-tight text-crema sm:text-3xl">
         {c.presentacionFrase}

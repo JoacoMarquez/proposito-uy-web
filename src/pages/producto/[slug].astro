@@ -21,11 +21,13 @@ import {
 import FavoritoBoton from "../../components/FavoritoBoton.astro";
 import SelectorTalle from "../../components/SelectorTalle.astro";
 import Aliados from "../../components/Aliados.astro";
+import IndicadoresPlantin from "../../components/IndicadoresPlantin.astro";
 import { esSlugMix, SABORES_MIX, RECARGO_CAJU, cantidadTamano } from "../../lib/barrasMix";
 import { separarTalle, tallesDe } from "../../lib/talles";
 import { site, whatsappLink } from "../../data/site";
 import {
   tarjetasEspecificacion,
+  indicadoresFicha,
   recomendadosCultivo,
   rutaSeccion,
   nombreSeccion,
@@ -56,6 +58,9 @@ const destacados = esCultivo
       await getSlugsCosecha(),
     )
   : (await getDestacados()).filter((p) => p.slug !== producto.slug).slice(0, 3);
+
+// Plantines: Riego y Sol (1 a 5), debajo de "Agregar a favoritos".
+const indicadores = esCultivo ? indicadoresFicha(tipo, producto.especificaciones) : [];
 
 const detalles = esCultivo ? tarjetasEspecificacion(tipo, producto.especificaciones) : [
   { label: "Ingredientes", valor: producto.ingredientes },
@@ -334,6 +339,8 @@ const recargoCaju = Math.max(0, parseInt(String(tienda?.recargoCajuMix ?? ""), 1
             class="w-full"
           />
         </div>
+
+        <IndicadoresPlantin indicadores={indicadores} />
 
         {aliados.length > 0 && (
           <div class="mt-8">
