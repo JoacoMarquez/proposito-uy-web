@@ -28,6 +28,9 @@ import {
   esTipoCultivo,
   TEMPORADAS,
   limpiarTemporadas,
+  INDICADORES_PLANTINES,
+  NIVEL_MAX,
+  nivelIndicador,
 } from "../../../lib/cultivo";
 
 const sec = seccionAdmin(Astro.params.seccion);
@@ -93,6 +96,9 @@ if (Astro.request.method === "POST") {
       if (titulosEditables(cat.tipo)) {
         especificaciones[claveTitulo(c.key)] = s(`esp_${cat.tipo}_${claveTitulo(c.key)}`);
       }
+    }
+    if (cat.tipo === "plantines") {
+      for (const i of INDICADORES_PLANTINES) especificaciones[i.key] = s(`esp_plantines_${i.key}`);
     }
   }
 
@@ -330,6 +336,27 @@ const tituloLista = esCultivo ? "Cultivo" : "productos";
             </div>
           </div>
         ))}
+
+        <!-- Plantines: indicadores Riego y Sol (1 a 5), debajo de "Agregar a favoritos" en la ficha -->
+        <div data-grupo-tipo="plantines" hidden={tipoInicial !== "plantines"}>
+          <p class="text-sm font-medium text-marca-700">Riego y sol</p>
+          <p class="text-xs text-marca-500">
+            Del 1 al 5. En la ficha se ven cinco íconos, con los elegidos pintados. Si queda “Sin indicar”, no se muestra.
+          </p>
+          <div class="mt-2 grid gap-4 sm:grid-cols-2">
+            {INDICADORES_PLANTINES.map((i) => (
+              <label class="text-sm font-medium text-marca-700">
+                {i.label} {i.icono === "gota" ? "💧" : "☀️"}
+                <select name={`esp_plantines_${i.key}`} class={campoBase}>
+                  <option value="">Sin indicar</option>
+                  {Array.from({ length: NIVEL_MAX }, (_, n) => n + 1).map((n) => (
+                    <option value={n} selected={tipoInicial === "plantines" && nivelIndicador(esp[i.key]) === n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        </div>
 
         <!-- Cosecha: temporadas en las que aparece la ficha -->
         <div data-grupo-tipo="cosecha" hidden={tipoInicial !== "cosecha"}>

@@ -11,6 +11,8 @@ import {
   totalesPorPresentacion,
   movimientoStock,
   recomendadosCultivo,
+  nivelIndicador,
+  indicadoresFicha,
 } from "./cultivo";
 
 describe("especificaciones por tipo", () => {
@@ -165,5 +167,36 @@ describe("cosecha", () => {
     expect(
       recomendadosCultivo({ slug: "p1", categoriaSlug: "plantines" }, false, lista, cos).some((p) => p.categoriaSlug === "cosecha"),
     ).toBe(false);
+  });
+});
+
+describe("plantines: riego y sol", () => {
+  it("valida niveles del 1 al 5", () => {
+    expect(nivelIndicador("3")).toBe(3);
+    expect(nivelIndicador("0")).toBeNull();
+    expect(nivelIndicador("6")).toBeNull();
+    expect(nivelIndicador("2.5")).toBeNull();
+    expect(nivelIndicador("")).toBeNull();
+  });
+
+  it("guarda los niveles solo en plantines", () => {
+    expect(limpiarEspecificaciones("plantines", { especie: "Romero", nivelRiego: "3", nivelSol: "5" })).toEqual({
+      especie: "Romero",
+      nivelRiego: "3",
+      nivelSol: "5",
+    });
+    expect(limpiarEspecificaciones("plantines", { nivelRiego: "", nivelSol: "9" })).toEqual({});
+    expect(limpiarEspecificaciones("insumos", { nivelRiego: "3" })).toEqual({});
+  });
+
+  it("arma los indicadores de la ficha y no los muestra como tarjetas", () => {
+    const v = { especie: "Romero", nivelRiego: "3", nivelSol: "5" };
+    expect(indicadoresFicha("plantines", v).map((i) => [i.label, i.nivel])).toEqual([
+      ["Riego", 3],
+      ["Sol", 5],
+    ]);
+    expect(indicadoresFicha("plantines", { nivelSol: "2" }).map((i) => i.label)).toEqual(["Sol"]);
+    expect(indicadoresFicha("cosecha", v)).toEqual([]);
+    expect(tarjetasEspecificacion("plantines", v).map((t) => t.label)).toEqual(["Especie"]);
   });
 });

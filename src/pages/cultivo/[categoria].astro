@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 import Layout from "../../layouts/Layout.astro";
+import PopupCultivo from "../../components/PopupCultivo.astro";
 import { site } from "../../data/site";
 import ProductCard from "../../components/ProductCard.astro";
 import { getCategoria, getProductosPorCategoria } from "../../db/queries";
@@ -104,4 +105,5 @@ const porTemporada = esCosecha
       </div>
     )}
   </section>
+  <PopupCultivo />
 </Layout>

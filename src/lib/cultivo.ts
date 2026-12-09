@@ -119,6 +119,33 @@ export function movimientoStock(antes: string, despues: string): -1 | 0 | 1 {
   return 0;
 }
 
+// ── Plantines: indicadores Riego y Sol (1 a 5) ──
+// Se guardan en `especificaciones` (claves `nivelRiego` / `nivelSol`), así no
+// hace falta migración. En la ficha se muestran cinco íconos, con los del
+// nivel elegido pintados; si no se eligió nivel, el indicador no aparece.
+export const NIVEL_MAX = 5;
+
+export const INDICADORES_PLANTINES = [
+  { key: "nivelRiego", label: "Riego", icono: "gota" },
+  { key: "nivelSol", label: "Sol", icono: "sol" },
+] as const;
+
+export function nivelIndicador(v: unknown): number | null {
+  const n = Number(String(v ?? "").trim());
+  return Number.isInteger(n) && n >= 1 && n <= NIVEL_MAX ? n : null;
+}
+
+export function indicadoresFicha(
+  tipo: string | null | undefined,
+  valores: Record<string, string> | null | undefined,
+): { key: string; label: string; icono: "gota" | "sol"; nivel: number }[] {
+  if (tipo !== "plantines") return [];
+  return INDICADORES_PLANTINES.flatMap((i) => {
+    const nivel = nivelIndicador(valores?.[i.key]);
+    return nivel ? [{ key: i.key, label: i.label, icono: i.icono, nivel }] : [];
+  });
+}
+
 // Presentaciones con las que arranca un producto nuevo, por tipo.
 export const PRESENTACIONES_INICIALES: Partial<Record<TipoCultivo, string[]>> = {
   plantines: ["2 L", "5 L"],
@@ -167,6 +194,12 @@ export function limpiarEspecificaciones(
     if (editables) {
       const titulo = String(entrada[claveTitulo(c.key)] ?? "").trim();
       if (titulo && titulo !== c.label) out[claveTitulo(c.key)] = titulo;
+    }
+  }
+  if (tipo === "plantines") {
+    for (const i of INDICADORES_PLANTINES) {
+      const nivel = nivelIndicador(entrada[i.key]);
+      if (nivel) out[i.key] = String(nivel);
     }
   }
   return out;

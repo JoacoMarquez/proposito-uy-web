@@ -6,12 +6,12 @@ export const prerender = false;
 // disponible, su tarjeta lleva el distintivo "Disponible".
 // Textos e imágenes en Contenido › Cultivo y en cada categoría.
 import Layout from "../../layouts/Layout.astro";
+import PopupCultivo from "../../components/PopupCultivo.astro";
 import { site } from "../../data/site";
 import CategoriaCard from "../../components/CategoriaCard.astro";
 import { getCategorias, getContenido, cosechaDisponible } from "../../db/queries";
 
 const [lista, c, conCosecha] = await Promise.all([getCategorias("cultivo"), getContenido("cultivo"), cosechaDisponible()]);
-const fondo = c.catalogoFondo || c.catalogoFondoMovil;
 ---
 
 <Layout titulo="Cultivo" descripcion={c.intro} imagen={site.ogImagenCultivo}>
@@ -35,45 +35,21 @@ const fondo = c.catalogoFondo || c.catalogoFondoMovil;
         />
       ))}
 
-      <!-- Catálogo: mismo tamaño que las categorías. Con foto de fondo se ve como
-           las demás tarjetas; sin foto, el isotipo sobre fondo claro. -->
+      <!-- Catálogo: mismo bloque que en Tienda (isotipo centrado, mismo tamaño que las categorías). -->
       <a
         href="/cultivo/catalogo"
-        class:list={[
-          "group relative flex aspect-[4/3] flex-col overflow-hidden rounded-2xl p-4 transition-shadow hover:shadow-md sm:aspect-square sm:p-6",
-          fondo ? "justify-end bg-marca-200" : "items-center justify-center bg-marca-100 text-center",
-        ]}
+        class="group relative flex aspect-[4/3] flex-col items-center justify-center overflow-hidden rounded-2xl bg-marca-100 p-4 text-center transition-shadow hover:shadow-md sm:aspect-square sm:p-6"
       >
-        {fondo ? (
-          <Fragment>
-            <picture>
-              {c.catalogoFondo && c.catalogoFondoMovil && <source media="(max-width: 639px)" srcset={c.catalogoFondoMovil} />}
-              <img
-                src={fondo}
-                alt=""
-                loading="lazy"
-                class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-            </picture>
-            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
-            <div class="relative">
-              <h2 class="text-base font-semibold text-white sm:text-lg">{c.catalogoTitulo}</h2>
-              <p class="mt-1 text-xs text-white/85 sm:text-sm">{c.catalogoDescripcion}</p>
-            </div>
-          </Fragment>
-        ) : (
-          <Fragment>
-            <img
-              src={c.catalogoImagen}
-              alt=""
-              loading="lazy"
-              class="h-16 w-16 object-contain transition-transform duration-300 group-hover:scale-105 sm:h-20 sm:w-20"
-            />
-            <h2 class="mt-2 text-base font-semibold text-marca-900 sm:mt-4 sm:text-lg">{c.catalogoTitulo}</h2>
-            <p class="mt-1 text-xs text-marca-900/70 sm:text-sm">{c.catalogoDescripcion}</p>
-          </Fragment>
-        )}
+        <img
+          src={c.catalogoImagen}
+          alt=""
+          loading="lazy"
+          class="h-14 w-14 object-contain transition-transform duration-300 group-hover:scale-105 sm:h-20 sm:w-20"
+        />
+        <h2 class="mt-2 text-base font-semibold text-marca-900 sm:mt-4 sm:text-lg">{c.catalogoTitulo}</h2>
+        <p class="mt-1 text-xs text-marca-900/70 sm:text-sm">{c.catalogoDescripcion}</p>
       </a>
     </div>
   </section>
+  <PopupCultivo />
 </Layout>
