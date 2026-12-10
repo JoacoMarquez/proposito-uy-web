@@ -2,7 +2,6 @@
 export const prerender = false;
 // Ruta estática: tiene prioridad sobre [categoria].astro, así que no colisiona.
 import Layout from "../../layouts/Layout.astro";
-import PopupCultivo from "../../components/PopupCultivo.astro";
 import { site } from "../../data/site";
 import ProductCard from "../../components/ProductCard.astro";
 import TituloSeccion from "../../components/TituloSeccion.astro";
@@ -39,5 +38,4 @@ const grupos = cats
       </div>
     ))}
   </section>
-  <PopupCultivo />
 </Layout>

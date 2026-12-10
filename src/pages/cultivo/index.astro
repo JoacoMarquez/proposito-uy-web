@@ -6,7 +6,6 @@ export const prerender = false;
 // disponible, su tarjeta lleva el distintivo "Disponible".
 // Textos e imágenes en Contenido › Cultivo y en cada categoría.
 import Layout from "../../layouts/Layout.astro";
-import PopupCultivo from "../../components/PopupCultivo.astro";
 import { site } from "../../data/site";
 import CategoriaCard from "../../components/CategoriaCard.astro";
 import { getCategorias, getContenido, cosechaDisponible } from "../../db/queries";
@@ -51,5 +50,4 @@ const [lista, c, conCosecha] = await Promise.all([getCategorias("cultivo"), getC
       </a>
     </div>
   </section>
-  <PopupCultivo />
 </Layout>

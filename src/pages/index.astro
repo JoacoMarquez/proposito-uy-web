@@ -5,13 +5,30 @@ import ProductCard from "../components/ProductCard.astro";
 import CategoriaCard from "../components/CategoriaCard.astro";
 import TituloSeccion from "../components/TituloSeccion.astro";
 import CarruselPortada from "../components/CarruselPortada.astro";
+import PopupCultivo from "../components/PopupCultivo.astro";
 import { getDestacados, getCategorias, getContenido, cosechaDisponible } from "../db/queries";
 
-const destacados = await getDestacados();
-const categoriasLista = await getCategorias();
-const c = await getContenido("inicio");
+const [destacados, categoriasTienda, categoriasCultivo, c, conCosecha] = await Promise.all([
+  getDestacados(),
+  getCategorias("tienda"),
+  getCategorias("cultivo"),
+  getContenido("inicio"),
+  cosechaDisponible(),
+]);
 // Aviso de cosecha: activado en Contenido › Inicio y solo mientras haya algo de Cosecha con stock.
-const cosecha = c.avisoCosecha === "si" ? await cosechaDisponible() : null;
+const cosecha = c.avisoCosecha === "si" ? conCosecha : null;
+
+// Accesos de la franja de portada (texto y link en Contenido › Inicio).
+const accesos = [
+  { texto: c.heroCtaTexto, link: c.heroCtaLink },
+  { texto: c.heroCta2Texto, link: c.heroCta2Link },
+].filter((a) => a.texto && a.link);
+
+// Categorías en dos bloques. En celular cada uno cierra su grilla 2x2 con el Catálogo.
+const bloquesCategorias = [
+  { titulo: "Tienda", base: "/tienda", lista: categoriasTienda, catalogoImagen: c.catalogoImagen },
+  { titulo: "Cultivo", base: "/cultivo", lista: categoriasCultivo, catalogoImagen: c.catalogoCultivoImagen },
+].filter((b) => b.lista.length > 0);
 
 // Carrusel de portada: si hay fotos cargadas, reemplazan al logo.
 const fotosCarrusel = [c.carrusel1, c.carrusel2, c.carrusel3, c.carrusel4].filter(Boolean) as string[];
@@ -40,16 +57,22 @@ const atajos = [
         />
       </div>
     )}
-    <div class="bg-marca-700 px-4 pb-12 pt-10 sm:pb-16 sm:pt-12">
-      <h1 class="mx-auto max-w-3xl text-xl font-bold leading-tight text-crema sm:text-3xl">
+    {/* Franja baja (consigna dic 2026): frase + dos accesos del mismo tamaño,
+        uno al lado del otro, para dejarle más alto a las fotos de portada. */}
+    <div class="bg-marca-700 px-4 py-5 sm:py-6">
+      <h1 class="mx-auto max-w-3xl text-base font-bold leading-snug text-crema sm:text-2xl">
         {c.presentacionFrase}
       </h1>
-      <a
-        href={c.heroCtaLink}
-        class="mt-6 inline-block rounded-full bg-crema px-8 py-3 font-medium text-marca-700 hover:bg-crema/90 sm:mt-8"
-      >
-        {c.heroCtaTexto}
-      </a>
+      <div class="mx-auto mt-4 grid max-w-md grid-cols-2 gap-3 sm:mt-5">
+        {accesos.map((a) => (
+          <a
+            href={a.link}
+            class="rounded-full bg-crema px-4 py-2.5 text-sm font-medium text-marca-700 hover:bg-crema/90 sm:text-base"
+          >
+            {a.texto}
+          </a>
+        ))}
+      </div>
     </div>
   </section>
 
@@ -72,25 +95,38 @@ const atajos = [
   <section class="bg-marca-50">
     <div class="mx-auto max-w-6xl px-4 py-8 sm:py-16">
       <TituloSeccion titulo={c.tituloCategorias} />
-      <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
-        {categoriasLista.map((c) => (
-          <CategoriaCard slug={c.slug} nombre={c.nombre} descripcion={c.descripcion} imagen={c.imagen} imagenMovil={c.imagenMovil} />
-        ))}
-        {/* Solo mobile: completa la grilla 2x2 con acceso al catálogo completo. */}
-        <a
-          href="/tienda/catalogo"
-          class="relative flex aspect-[4/3] overflow-hidden rounded-2xl bg-marca-600 transition hover:bg-marca-700 sm:hidden"
-        >
-          {c.catalogoImagen && (
-            <img src={c.catalogoImagen} alt="Catálogo" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
-          )}
-          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
-          <div class="absolute inset-x-0 bottom-0 p-3">
-            <h3 class="text-base font-semibold text-white">Catálogo</h3>
-            <p class="mt-1 text-xs text-white/85">Todos los productos en un solo lugar.</p>
+      {bloquesCategorias.map((b) => (
+        <div class="mt-6 sm:mt-10">
+          <h3 class="text-xl font-bold text-marca-700 sm:text-2xl">{b.titulo}</h3>
+          <div class="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:grid-cols-3 sm:gap-5">
+            {b.lista.map((cat) => (
+              <CategoriaCard
+                base={b.base}
+                distintivo={b.base === "/cultivo" && cat.slug === conCosecha ? "Disponible" : null}
+                slug={cat.slug}
+                nombre={cat.nombre}
+                descripcion={cat.descripcion}
+                imagen={cat.imagen}
+                imagenMovil={cat.imagenMovil}
+              />
+            ))}
+            {/* Solo mobile: completa la grilla 2x2 con acceso al catálogo de la sección. */}
+            <a
+              href={`${b.base}/catalogo`}
+              class="relative flex aspect-[4/3] overflow-hidden rounded-2xl bg-marca-600 transition hover:bg-marca-700 sm:hidden"
+            >
+              {b.catalogoImagen && (
+                <img src={b.catalogoImagen} alt={`Catálogo de ${b.titulo}`} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+              )}
+              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
+              <div class="absolute inset-x-0 bottom-0 p-3">
+                <h3 class="text-base font-semibold text-white">Catálogo</h3>
+                <p class="mt-1 text-xs text-white/85">Todos los productos en un solo lugar.</p>
+              </div>
+            </a>
           </div>
-        </a>
-      </div>
+        </div>
+      ))}
     </div>
   </section>
 
@@ -133,4 +169,5 @@ const atajos = [
       {destacados.map((p) => <ProductCard producto={p} />)}
     </div>
   </section>
+  <PopupCultivo />
 </Layout>
