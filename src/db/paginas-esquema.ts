@@ -82,8 +82,10 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
           { key: "carrusel3", label: "Carrusel · Foto 3", tipo: "imagen" },
           { key: "carrusel4", label: "Carrusel · Foto 4", tipo: "imagen" },
           { key: "presentacionFrase", label: "Frase principal", tipo: "text" },
-          { key: "heroCtaTexto", label: "Texto del botón", tipo: "text" },
-          { key: "heroCtaLink", label: "Link del botón", tipo: "ruta" },
+          { key: "heroCtaTexto", label: "Botón 1 · Texto", tipo: "text", ayuda: "Los dos botones van uno al lado del otro, del mismo tamaño, debajo de la frase." },
+          { key: "heroCtaLink", label: "Botón 1 · Link", tipo: "ruta" },
+          { key: "heroCta2Texto", label: "Botón 2 · Texto", tipo: "text" },
+          { key: "heroCta2Link", label: "Botón 2 · Link", tipo: "ruta" },
         ],
       },
       {
@@ -132,7 +134,8 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
       {
         titulo: "Bloque solo mobile (Catálogo)",
         campos: [
-          { key: "catalogoImagen", label: "Catálogo · Imagen (solo mobile)", tipo: "imagen", ayuda: "Solo se muestra en celular, en la grilla de Categorías." },
+          { key: "catalogoImagen", label: "Catálogo de Tienda · Imagen (solo mobile)", tipo: "imagen", ayuda: "Solo se muestra en celular, en la grilla de Categorías › Tienda." },
+          { key: "catalogoCultivoImagen", label: "Catálogo de Cultivo · Imagen (solo mobile)", tipo: "imagen", ayuda: "Solo se muestra en celular, en la grilla de Categorías › Cultivo." },
         ],
       },
     ],
@@ -140,8 +143,10 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
       heroImagen: "/inicio/portada.webp",
       heroAlt: "Propósito — cuidamos lo que comés",
       presentacionFrase: "Elaboramos alimentos artesanales para acompañar tu rutina.",
-      heroCtaTexto: "Ver catálogo",
+      heroCtaTexto: "Ver tienda",
       heroCtaLink: "/tienda",
+      heroCta2Texto: "Ver cultivo",
+      heroCta2Link: "/cultivo",
       avisoCosecha: "si",
       tituloCategorias: "Categorías",
       tituloAtajos: "Atajos",
@@ -161,6 +166,7 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
       atajo4Href: "/cultivo",
       atajo4Imagen: "",
       catalogoImagen: "",
+      catalogoCultivoImagen: "",
     },
   },
   {
@@ -276,9 +282,9 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
         campos: [
           {
             key: "popupActivo",
-            label: "Mostrar el pop-up al entrar a Cultivo",
+            label: "Mostrar el pop-up al entrar al Inicio",
             tipo: "checkbox",
-            ayuda: "Aparece una vez por visitante en las páginas de Cultivo y se puede cerrar. Si cambiás el título o el texto, vuelve a aparecer para todos.",
+            ayuda: "Aparece una vez por visitante al entrar al Inicio, para invitar a conocer Cultivo, y se puede cerrar. Si cambiás el título o el texto, vuelve a aparecer para todos.",
           },
           { key: "popupImagen", label: "Imagen (opcional)", tipo: "imagen", ayuda: "Se muestra arriba del texto. Formato apaisado, ej. 1200 × 675 px." },
           { key: "popupTitulo", label: "Título", tipo: "text" },

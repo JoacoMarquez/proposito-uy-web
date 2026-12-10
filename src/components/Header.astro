@@ -5,14 +5,11 @@ const path = Astro.url.pathname;
 const admin = Astro.locals.adminUser;
 const isActive = (href: string) =>
   href === "/" ? path === "/" : path.startsWith(href);
-// En Inicio (solo desktop) se oculta la marca del header y el nav va centrado;
-// la marca aparece con animación (View Transitions) al navegar a otra página.
-const isHome = path === "/";
 ---
 
 <header class="sticky top-0 z-50 border-b border-marca-100 bg-crema/90 backdrop-blur">
   <div class="relative mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-    <!-- Izquierda: botón Menú (mobile) y, fuera de Inicio, la marca (desktop) -->
+    <!-- Izquierda: botón Menú (mobile) y la marca (desktop), en todas las páginas -->
     <div class="flex items-center">
       <!-- Menú mobile simple (detalle nativo, sin JS) -->
       <details class="relative md:hidden">
@@ -34,41 +31,21 @@ const isHome = path === "/";
         </nav>
       </details>
 
-      <!-- Desktop fuera de Inicio: marca a la izquierda (aparece con animación al navegar) -->
-      {!isHome && (
-        <a href="/" transition:name="site-logo" class="hidden items-center gap-2 text-lg font-bold tracking-tight text-marca-700 md:flex">
-          <span>{site.nombre}</span>
-          <img src="/marca/proposito-isotipo.webp" alt="" width="600" height="600" class="h-6 w-6" />
-        </a>
-      )}
+      <!-- Desktop: marca a la izquierda -->
+      <a href="/" transition:name="site-logo" class="hidden items-center gap-2 text-lg font-bold tracking-tight text-marca-700 md:flex">
+        <span>{site.nombre}</span>
+        <img src="/marca/proposito-isotipo.webp" alt="" width="600" height="600" class="h-6 w-6" />
+      </a>
     </div>
 
-    <!-- Centro: en mobile la marca SIEMPRE centrada; en desktop Inicio, el nav centrado -->
+    <!-- Centro (solo mobile): la marca centrada -->
     <a href="/" class="absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap text-base font-bold tracking-tight text-marca-700 md:hidden">
       <span>{site.nombre}</span>
       <img src="/marca/proposito-isotipo.webp" alt="" width="600" height="600" class="h-5 w-5" />
     </a>
-    {isHome && (
-      <nav transition:name="site-nav" class="site-nav absolute left-1/2 hidden -translate-x-1/2 gap-1 md:flex">
-        {nav.map((item) => (
-          <a
-            href={item.href}
-            class:list={[
-              "rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
-              isActive(item.href)
-                ? "bg-marca-600 text-white"
-                : "text-marca-700 hover:bg-marca-100",
-            ]}
-          >
-            {item.label}
-          </a>
-        ))}
-      </nav>
-    )}
 
-    <!-- Derecha: nav (desktop fuera de Inicio) + iconos -->
+    <!-- Derecha: nav (desktop) + iconos -->
     <div class="flex items-center justify-end gap-0.5 sm:gap-2">
-    {!isHome && (
       <nav transition:name="site-nav" class="site-nav mr-1 hidden gap-1 md:flex">
         {nav.map((item) => (
           <a
@@ -84,7 +61,6 @@ const isHome = path === "/";
           </a>
         ))}
       </nav>
-    )}
     {admin && (
       <a
         href="/admin"
