@@ -84,9 +84,22 @@ export async function getSlugsCosecha(): Promise<Set<string>> {
 
 // Aviso del inicio / distintivo en Cultivo: ¿hay algo de Cosecha para vender?
 // Devuelve el slug de la categoría con cosecha disponible, o null.
+// Trae solo los productos de Cosecha (no todo el catálogo): corre en Inicio y
+// en Cultivo, y cada fila de más es CPU del Worker.
 export async function cosechaDisponible(): Promise<string | null> {
-  const [slugs, prods] = await Promise.all([getSlugsCosecha(), getProductos()]);
-  return prods.find((p) => slugs.has(p.categoriaSlug) && estaDisponible(p))?.categoriaSlug ?? null;
+  const prods = await db
+    .select({ producto: productos })
+    .from(productos)
+    .innerJoin(categorias, eq(categorias.slug, productos.categoriaSlug))
+    .where(eq(categorias.tipo, "cosecha"))
+    .orderBy(asc(productos.orden), asc(productos.id));
+  if (prods.length === 0) return null;
+  const pres = await db
+    .select()
+    .from(presentaciones)
+    .where(inArray(presentaciones.productoId, prods.map((x) => x.producto.id)));
+  const conPres = prods.map(({ producto: p }) => ({ ...p, presentaciones: pres.filter((x) => x.productoId === p.id) }));
+  return conPres.find((p) => estaDisponible(p))?.categoriaSlug ?? null;
 }
 
 // "Los más pedidos": solo productos de la Tienda (Cultivo usa "También puede interesarte").
