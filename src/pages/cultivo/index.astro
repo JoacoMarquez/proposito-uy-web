@@ -1,6 +1,6 @@
 ---
 export const prerender = false;
-// Portada de Cultivo: logo + presentación, y debajo la misma grilla que Tienda
+// Portada de Cultivo: título + presentación (igual que Tienda), y debajo la misma grilla que Tienda
 // (consigna de Pedro, dic 2026): en escritorio 2x2 de recuadros cuadrados
 // iguales — Plantines e Insumos arriba, Cosechas y Catálogo abajo. Con cosecha
 // disponible, su tarjeta lleva el distintivo "Disponible".
@@ -14,14 +14,11 @@ const [lista, c, conCosecha] = await Promise.all([getCategorias("cultivo"), getC
 ---
 
 <Layout titulo="Cultivo" descripcion={c.intro} imagen={site.ogImagenCultivo}>
-  <section class="mx-auto max-w-6xl px-4 py-12 sm:py-16">
-    <div class="text-center">
-      <h1 class="sr-only">Cultivo</h1>
-      <img src={c.logo} alt="Cultivo · Todo empieza en la tierra" width="900" height="559" class="mx-auto h-auto w-56 sm:w-80" />
-      <p class="mx-auto mt-6 max-w-2xl text-marca-900/70">{c.intro}</p>
-    </div>
+  <section class="mx-auto max-w-6xl px-4 py-16">
+    <h1 class="text-3xl font-bold text-marca-700">{c.titulo}</h1>
+    <p class="mt-2 max-w-xl text-marca-900/70">{c.intro}</p>
 
-    <div class="mt-10 grid grid-cols-2 gap-3 sm:gap-5">
+    <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-5">
       {lista.map((cat) => (
         <CategoriaCard
           distintivo={cat.slug === conCosecha ? "Disponible" : null}

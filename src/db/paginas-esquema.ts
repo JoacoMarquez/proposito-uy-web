@@ -77,7 +77,7 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
         campos: [
           { key: "heroImagen", label: "Imagen de portada", tipo: "imagen", ayuda: "Se muestra arriba de todo en la página de inicio." },
           { key: "heroAlt", label: "Texto alternativo de la imagen", tipo: "text", ayuda: "Descripción de la imagen de portada (accesibilidad / SEO)." },
-          { key: "carrusel1", label: "Carrusel · Foto 1", tipo: "imagen", ayuda: "Opcional. Si cargás fotos en el carrusel, reemplazan a la imagen de portada y van rotando solas. Formato apaisado, ej. 2400 × 800 px; en celular se recorta al centro." },
+          { key: "carrusel1", label: "Carrusel · Foto 1", tipo: "imagen", ayuda: "Opcional. Si cargás fotos en el carrusel, reemplazan a la imagen de portada y van rotando solas. Formato apaisado, ej. 2400 × 1000 px; en celular se recorta al centro." },
           { key: "carrusel2", label: "Carrusel · Foto 2", tipo: "imagen" },
           { key: "carrusel3", label: "Carrusel · Foto 3", tipo: "imagen" },
           { key: "carrusel4", label: "Carrusel · Foto 4", tipo: "imagen" },
@@ -260,12 +260,12 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
   {
     slug: "cultivo",
     titulo: "Cultivo",
-    descripcion: "Portada de Cultivo: logo, presentación y bloque de Catálogo.",
+    descripcion: "Portada de Cultivo: título, presentación y bloque de Catálogo.",
     secciones: [
       {
         titulo: "Encabezado",
         campos: [
-          { key: "logo", label: "Logo", tipo: "imagen", ayuda: "Logo completo de Cultivo (isotipo + nombre + lema)." },
+          { key: "titulo", label: "Título", tipo: "text" },
           { key: "intro", label: "Texto de presentación", tipo: "text" },
         ],
       },
@@ -301,7 +301,7 @@ export const ESQUEMA_PAGINAS: EsquemaPagina[] = [
       popupTexto: "Verduras de nuestra huerta, según la estación y la disponibilidad.",
       popupBotonTexto: "Ver cosechas",
       popupBotonLink: "/cultivo/cosecha",
-      logo: "/marca/cultivo-logo.webp",
+      titulo: "Cultivo",
       intro:
         "Cultivo es un espacio para acercarte al mundo de las plantas. Acá vas a encontrar plantines e insumos para cultivar y cuidar la tierra.",
       catalogoImagen: "/marca/cultivo-isotipo.webp",
