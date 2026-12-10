@@ -10,7 +10,7 @@ interface Props {
 const { fotos, alt } = Astro.props;
 ---
 
-<div id="carrusel-portada" class="relative h-64 overflow-hidden sm:h-80 lg:h-96" aria-roledescription="carrusel" aria-label={alt}>
+<div id="carrusel-portada" class="relative h-80 overflow-hidden sm:h-[26rem] lg:h-[34rem]" aria-roledescription="carrusel" aria-label={alt}>
   {fotos.map((src, i) => (
     <img
       src={src}
